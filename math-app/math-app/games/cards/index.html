@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Function Cards: Stack &amp; Score</title>
+<link rel="stylesheet" href="../../css/game-ui.css">
+<style>
+  :root{--iw:1545;--ih:1999;--r:.773}
+  .bgbox.bg{background-image:url("../../background/cards-bg.png")}
+
+  /* goal row */
+  #goal{position:relative;z-index:3;display:flex;gap:8px;margin-top:8px}
+  .stat{flex:1;text-align:center;background:rgba(10,14,50,.5);backdrop-filter:blur(8px);border:1px solid #fff3;border-radius:14px;padding:4px 10px}
+  .stat small{display:block;font-size:.62rem;font-weight:600;letter-spacing:.12em;opacity:.85}
+  .stat b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:1.55rem;line-height:1.05;color:var(--sun)}
+  .stat.inp b{color:var(--mint)}
+
+  /* the brown board in the background image is the table (aligned with percentages) */
+  #table{position:absolute;left:6.2%;top:18.3%;width:87.6%;height:59.5%;display:flex;justify-content:center;pointer-events:auto;overflow:hidden}
+  #tin{width:min(100%,calc(100cqw - 36px));display:flex;flex-direction:column;justify-content:center;gap:8px;padding:14px 0 54px}
+
+  /* pair mode */
+  .pair-arena{display:flex;align-items:center;justify-content:center;gap:8px}
+  .pair-slot{width:92px;height:118px;border-radius:18px;border:3px dashed rgba(255,255,255,.75);background:rgba(10,14,50,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;transition:transform .14s,border-color .14s,background .14s}
+  .pair-slot.over{border-style:solid;border-color:var(--sun);background:rgba(255,210,63,.28);transform:scale(1.05)}
+  .hint-txt{font-size:.74rem;font-weight:600;color:#fff4d6;line-height:1.2}
+  .hint-txt b{display:block;font-family:'Lilita One',sans-serif;font-weight:400;color:var(--sun);font-size:.95rem;margin-bottom:2px}
+  .op-hub{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .op-pills{display:flex;flex-direction:column;gap:5px}
+  .op-pill{width:40px;height:34px;border-radius:12px;border:2px solid #fff5;background:rgba(10,14,50,.7);color:#fff;font-family:'Lilita One',sans-serif;font-size:1.3rem;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #0005;padding:0}
+  .op-pill.active{background:var(--sun);color:var(--ink);border-color:#fff}
+  .swap-mini{font-size:.75rem;font-weight:600;padding:4px 8px;border-radius:10px;border:2px solid #fff5;background:rgba(10,14,50,.7);color:#fff}
+
+  /* stack mode */
+  .stack-slot{display:flex;align-items:center;gap:8px;min-height:52px;border:3px dashed rgba(255,255,255,.7);border-radius:16px;padding:4px 8px;background:rgba(10,14,50,.4);transition:transform .14s,border-color .14s,background .14s}
+  .stack-slot.over{border-style:solid;border-color:var(--sun);background:rgba(255,210,63,.28);transform:scale(1.02)}
+  .stack-slot.run{border-style:solid;border-color:var(--sun);background:rgba(255,210,63,.32)}
+  .stack-slot small{width:58px;font-size:.66rem;font-weight:600;line-height:1.1;color:#fff4d6;text-transform:uppercase}
+  .stack-slot .mini{flex:1;height:40px;border-radius:12px;border:2px solid #fff9;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:1.05rem;box-shadow:0 3px 0 #0005;cursor:grab;touch-action:none;margin:0;gap:0}
+  .stack-slot .mini b{font-family:'Lilita One',sans-serif;font-weight:400;text-shadow:0 2px 0 #0006}
+  .stack-slot .mini span{font-size:.86rem;background:rgba(10,14,50,.7);color:#fff;border-radius:8px;padding:2px 8px}
+  .stack-slot .empty{flex:1;text-align:center;color:rgba(255,255,255,.8);font-size:.82rem;font-weight:600}
+  #tokrow{display:flex;justify-content:center;align-items:center;gap:8px;font-weight:600;font-size:.85rem;color:#fff4d6}
+  #tokv{min-width:64px;text-align:center;font-family:'Lilita One',sans-serif;font-size:1.5rem;background:var(--sun);color:var(--ink);border-radius:99px;padding:1px 14px;box-shadow:0 3px 0 #b8860b}
+  #tokv.bump{animation:pop .32s}
+  .trace-strip{text-align:center;font-size:.8rem;font-weight:600;color:#fff;background:rgba(10,14,50,.7);border-radius:12px;padding:5px 8px}
+  .work{background:#fff6d6;color:#14183a;border-radius:14px;padding:6px 10px;font-size:.88rem;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 3px 0 #0004;animation:fade .3s}
+  .work .big{font-size:1.35rem;color:#dc2626}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}}
+  @keyframes pop{0%{transform:scale(.72)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+  /* cards */
+  #tray{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:112px}
+  .card{width:86px;height:110px;border-radius:18px;border:2px solid rgba(255,255,255,.75);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .14s,opacity .14s;cursor:grab;touch-action:none;position:relative}
+  .card.in-slot{width:82px;height:106px}
+  .card .nm{font-family:'Lilita One',sans-serif;font-size:1rem;background:rgba(10,14,50,.7);color:#fff;border-radius:9px;padding:1px 9px}
+  .card .rl{font-family:'Lilita One',sans-serif;font-size:1.38rem;text-shadow:0 2px 0 rgba(0,0,0,.4);text-align:center;line-height:1.1;padding:0 4px}
+  .card .grip{position:absolute;bottom:4px;font-size:.65rem;opacity:.6;letter-spacing:2px}
+  .cf{background:linear-gradient(#6cb8ff,#2f7de8)}
+  .cg{background:linear-gradient(#5cf0d6,#12b39b)}
+  .ch{background:linear-gradient(#ff8aab,#e83a6a)}
+  .ck{background:linear-gradient(#ffe36e,#ffc420);color:var(--ink)}
+  .ck .rl{text-shadow:none}.ck .nm{color:#fff}
+  .card.used{opacity:.28;pointer-events:none;transform:scale(.94)}
+  .card.dragging-src,.mini.dragging-src{opacity:.25}
+  #drag-ghost{position:fixed;left:0;top:0;width:88px;height:112px;border-radius:18px;border:3px solid #fff;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 14px 24px rgba(0,0,0,.5);pointer-events:none;z-index:9999;transform:translate(-50%,-50%) rotate(5deg) scale(1.08)}
+  #drag-ghost .nm{font-family:'Lilita One',sans-serif;font-size:1rem;background:rgba(10,14,50,.7);border-radius:9px;padding:1px 9px}
+  #drag-ghost .rl{font-family:'Lilita One',sans-serif;font-size:1.4rem;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="bgbox bg"></div>
+  <div class="shade"></div>
+
+  <!-- LEVEL SELECT -->
+  <section id="lv" class="screen on">
+    <div class="menu-top">
+      <button class="ic mute" aria-label="Toggle sound">🔊</button>
+      <div id="prog"></div>
+    </div>
+    <div class="logo"><small>MATH GAMES</small><h1>FUNCTION<br>CARDS</h1><div class="ribbon">Stack &amp; Score</div></div>
+    <div class="box">
+      <h3>🃏 Pair Mode <small>Drag 2 cards, then operate</small></h3>
+      <div class="grid" id="g1"></div>
+    </div>
+    <div class="box">
+      <h3>📚 Stack Mode <small>Compose bottom to top</small></h3>
+      <div class="grid" id="g2"></div>
+    </div>
+  </section>
+
+  <!-- GAMEPLAY -->
+  <section id="gm" class="screen">
+    <div class="bgbox"><div id="table"><div id="tin"></div></div></div>
+
+    <div id="hud">
+      <div class="hl">
+        <button class="ic red" id="bx" aria-label="Level select">✕</button>
+        <button class="ic mute" aria-label="Toggle sound">🔊</button>
+      </div>
+      <span class="chip" id="lab"></span>
+    </div>
+    <div id="meter"><span>Focus</span><div id="mbar"><div id="m-fill"></div></div><span id="m-face">😋</span><span id="m-cnt">0/3</span></div>
+    <div id="goal">
+      <div class="stat inp"><small>INPUT x</small><b id="xv"></b></div>
+      <div class="stat"><small>TARGET</small><b id="tg"></b></div>
+    </div>
+
+    <div id="panel">
+      <p id="msg"></p>
+      <div id="tray"></div>
+      <div id="ctl"></div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="rs" class="screen"></section>
+</div>
+
+<div id="drag-ghost"><span class="nm"></span><span class="rl"></span></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => String(n).replaceAll('-', '−');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---- Polynomial Engine (coefficients, lowest power first) ---- */
+const SUP = { 2: '²', 3: '³', 4: '⁴' };
+const P = c => {
+  let s = '';
+  for (let d = c.length - 1; d >= 0; d--) {
+    const a = c[d];
+    if (!a) continue;
+    const m = Math.abs(a);
+    const t = d === 0 ? String(m) : (m === 1 ? '' : m) + 'x' + (SUP[d] || '');
+    s += (s ? (a < 0 ? ' − ' : ' + ') : (a < 0 ? '−' : '')) + t;
+  }
+  return s || '0';
+};
+const ev = (c, x) => c.reduce((s, v, i) => s + v * Math.pow(x, i), 0);
+const add = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => (a[i] || 0) + (b[i] || 0));
+const sub = (a, b) => add(a, b.map(v => -v));
+const mul = (a, b) => {
+  const r = Array(a.length + b.length - 1).fill(0);
+  a.forEach((p, i) => b.forEach((q, j) => r[i + j] += p * q));
+  return r;
+};
+
+/* ---- 10 Levels (5 Pair Mode, 5 Stack Mode) ---- */
+const MAX_STRIKES = 3;
+const LV = [
+  { m: 'p', x: 2, t: 18, c: [['f', [1, 1]], ['g', [0, 3]]], i: 'Drag f(x) & g(x) into Slot A & B, pick an operation, then Evaluate!' },
+  { m: 'p', x: 3, t: 4, c: [['f', [1, 2]], ['g', [0, 1]]], i: 'Combine 2x + 1 and x first! Which operation hits 4 at x = 3?' },
+  { m: 'p', x: 3, t: 45, c: [['f', [0, 0, 1]], ['g', [2, 1]]], i: 'Watch the x² card! Combine symbolically first, evaluate last.' },
+  { m: 'p', x: 3, t: -2, c: [['f', [0, 3]], ['g', [4, 1]]], i: 'Order matters in subtraction! Try Swap to test (g − f)(3).' },
+  { m: 'p', x: 2, t: 20, c: [['f', [3, 1]], ['g', [0, 0, 1]], ['h', [0, 2]]], i: 'Three cards! Drag the right two into Slot A & B and operate.' },
+
+  { m: 's', x: 3, t: 10, n: 2, c: [['f', [2, 1]], ['g', [0, 2]]], i: 'Drag cards to stack them. BOTTOM runs first, TOP runs last!' },
+  { m: 's', x: 2, t: 36, n: 3, c: [['f', [1, 1]], ['g', [0, 2]], ['h', [0, 0, 1]]], i: 'Three cards, six orders. Trace x = 2 bottom-to-top before running!' },
+  { m: 's', x: -2, t: 7, n: 2, c: [['f', [3, 1]], ['g', [0, 0, 1]]], i: 'Negative input x = −2! Remember (−2)² = +4.' },
+  { m: 's', x: 3, t: 5, n: 2, c: [['f', [2, 1]], ['g', [0, 2]], ['h', [-1, 1]]], i: 'Three cards, only two stack slots. Pick and order wisely!' },
+  { m: 's', x: 3, t: 49, n: 3, c: [['f', [1, 1]], ['g', [0, 2]], ['h', [0, 0, 1]], ['k', [-2, 1]]], i: 'Boss Finale! Drag 3 of the 4 cards into the stack to reach 49.' }
+];
+const CL = { f: 'cf', g: 'cg', h: 'ch', k: 'ck' };
+
+/* ---- Web Audio (the hub overrides tone() so the Settings slider works) ---- */
+let ac, mute = false;
+function tone(f, t = 0, d = 0.15, ty = 'triangle', v = 0.16) {
+  if (mute) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t;
+    o.type = ty;
+    o.frequency.value = f;
+    g.gain.setValueAtTime(v, s);
+    g.gain.exponentialRampToValueAtTime(0.001, s + d);
+    o.connect(g).connect(ac.destination);
+    o.start(s);
+    o.stop(s + d + 0.02);
+  } catch (e) {}
+}
+const SFX = {
+  tap: () => tone(540, 0, 0.06),
+  snap: () => { tone(360, 0, 0.07); tone(720, 0.04, 0.09); },
+  step: () => tone(460 + Math.random() * 180, 0, 0.14),
+  ok: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.22)),
+  bad: () => { tone(180, 0, 0.22, 'sawtooth', 0.12); tone(120, 0.11, 0.28, 'sawtooth', 0.12); }
+};
+document.querySelectorAll('.mute').forEach(b => b.onclick = () => {
+  mute = !mute;
+  document.querySelectorAll('.mute').forEach(x => x.textContent = mute ? '🔇' : '🔊');
+});
+
+/* ---- Progress ---- */
+let stars = {};
+try { stars = JSON.parse(localStorage.getItem('fcards_arcade_v1') || '{}'); } catch (e) {}
+const save = () => { try { localStorage.setItem('fcards_arcade_v1', JSON.stringify(stars)); } catch (e) {} };
+
+/* ---- Screens ---- */
+function scr(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.toggle('on', s.id === id || (id === 'rs' && s.id === 'gm'));
+  });
+}
+
+function levels() {
+  scr('lv');
+  let done = 0;
+  [['g1', 0, 5], ['g2', 5, 10]].forEach(([id, a, b]) => {
+    const g = $(id);
+    g.innerHTML = '';
+    for (let i = a; i < b; i++) {
+      const s = stars[i] || 0;
+      const open = i === 0 || stars[i - 1] > 0;
+      if (s) done++;
+      const t = document.createElement('button');
+      t.className = 'tile' + (open ? '' : ' lock');
+      t.disabled = !open;
+      t.innerHTML = `<span class="num">${open ? i + 1 : '🔒'}</span><span class="mini">${[1, 2, 3].map(k => `<i class="${k <= s ? 'on' : ''}">★</i>`).join('')}</span>`;
+      t.onclick = () => { SFX.tap(); start(i); };
+      g.appendChild(t);
+    }
+  });
+  $('prog').textContent = `⭐ ${done}/10 cleared`;
+}
+$('bx').onclick = () => { SFX.tap(); levels(); };
+
+const say = (t, c = '') => { $('msg').textContent = t; $('msg').className = c; };
+
+/* ---- Game State ---- */
+let li = 0, lv, st;
+
+function start(i) {
+  li = i;
+  lv = LV[i];
+  st = {
+    pairSlots: [null, null],
+    op: 'add',
+    slots: Array(lv.n || 0).fill(null),
+    workHTML: '',
+    traceText: '',
+    fails: 0,
+    tries: 0,
+    busy: false,
+    done: false
+  };
+  scr('gm');
+  $('lab').textContent = `Lv ${i + 1} · ${lv.m === 'p' ? 'Pair' : 'Stack'}`;
+  $('tg').textContent = fmt(lv.t);
+  $('xv').textContent = fmt(lv.x);
+  say(lv.i);
+  renderMeter();
+  draw();
+}
+
+function renderMeter() {
+  const left = Math.max(0, 100 - Math.round((st.fails / MAX_STRIKES) * 100));
+  $('m-fill').style.width = left + '%';
+  $('m-fill').style.background = left > 60 ? 'var(--mint)' : left > 30 ? 'var(--sun)' : 'var(--pink)';
+  $('m-cnt').textContent = `${st.fails}/${MAX_STRIKES}`;
+  $('m-face').textContent = ['😋', '😬', '🤢', '🤮'][Math.min(st.fails, 3)];
+}
+
+/* ---- Drag-and-Drop + Tap ---- */
+let dragState = null;
+const ghost = $('drag-ghost');
+
+function bindDraggable(el, payload) {
+  el.addEventListener('pointerdown', e => {
+    if (st.busy || st.done) return;
+    if (e.button !== undefined && e.button !== 0) return;
+
+    const [name, coeffs] = lv.c[payload.cardIdx];
+    dragState = { ...payload, startX: e.clientX, startY: e.clientY, moved: false, srcEl: el };
+
+    ghost.className = CL[name];
+    ghost.querySelector('.nm').textContent = `${name}(x)`;
+    ghost.querySelector('.rl').textContent = P(coeffs);
+    el.setPointerCapture(e.pointerId);
+  });
+
+  el.addEventListener('pointermove', e => {
+    if (!dragState || dragState.srcEl !== el) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (!dragState.moved && Math.hypot(dx, dy) > 8) {
+      dragState.moved = true;
+      el.classList.add('dragging-src');
+      ghost.style.display = 'flex';
+    }
+    if (dragState.moved) {
+      ghost.style.left = e.clientX + 'px';
+      ghost.style.top = e.clientY + 'px';
+      highlightDropTarget(e.clientX, e.clientY);
+    }
+  });
+
+  const finishPointer = e => {
+    if (!dragState || dragState.srcEl !== el) return;
+    const ds = dragState;
+    dragState = null;
+    el.classList.remove('dragging-src');
+    ghost.style.display = 'none';
+    clearDropHighlights();
+    if (!ds.moved) handleCardTap(ds);
+    else handleCardDrop(ds, e.clientX, e.clientY);
+  };
+
+  el.addEventListener('pointerup', finishPointer);
+  el.addEventListener('pointercancel', finishPointer);
+}
+
+function highlightDropTarget(x, y) {
+  clearDropHighlights();
+  const target = findDropZone(x, y);
+  if (target) target.classList.add('over');
+}
+function clearDropHighlights() {
+  document.querySelectorAll('.over').forEach(el => el.classList.remove('over'));
+}
+function findDropZone(x, y) {
+  const els = document.elementsFromPoint(x, y);
+  return els.find(el => el.dataset && el.dataset.drop !== undefined) || null;
+}
+
+function handleCardTap(ds) {
+  if (lv.m === 'p') {
+    if (ds.from === 'tray') {
+      const existing = st.pairSlots.indexOf(ds.cardIdx);
+      if (existing >= 0) {
+        st.pairSlots[existing] = null;
+      } else {
+        const empty = st.pairSlots.indexOf(null);
+        if (empty >= 0) st.pairSlots[empty] = ds.cardIdx;
+        else st.pairSlots[1] = ds.cardIdx;
+      }
+      st.workHTML = '';
+      SFX.snap();
+      draw();
+    } else if (ds.from === 'pairSlot') {
+      st.pairSlots[ds.slotIdx] = null;
+      st.workHTML = '';
+      SFX.tap();
+      draw();
+    }
+  } else {
+    if (ds.from === 'tray') {
+      if (st.slots.includes(ds.cardIdx)) return;
+      const empty = st.slots.indexOf(null);
+      if (empty < 0) return;
+      st.slots[empty] = ds.cardIdx;
+      st.traceText = '';
+      SFX.snap();
+      draw();
+    } else if (ds.from === 'stackSlot') {
+      st.slots[ds.slotIdx] = null;
+      st.traceText = '';
+      SFX.tap();
+      draw();
+    }
+  }
+}
+
+function handleCardDrop(ds, x, y) {
+  const zone = findDropZone(x, y);
+  if (lv.m === 'p') {
+    if (!zone) {
+      if (ds.from === 'pairSlot') {
+        st.pairSlots[ds.slotIdx] = null;
+        st.workHTML = '';
+        SFX.tap();
+        draw();
+      }
+      return;
+    }
+    const targetSlot = +zone.dataset.drop;
+    if (ds.from === 'tray') {
+      const prevSlot = st.pairSlots.indexOf(ds.cardIdx);
+      if (prevSlot >= 0) st.pairSlots[prevSlot] = null;
+      st.pairSlots[targetSlot] = ds.cardIdx;
+    } else if (ds.from === 'pairSlot' && ds.slotIdx !== targetSlot) {
+      const temp = st.pairSlots[targetSlot];
+      st.pairSlots[targetSlot] = ds.cardIdx;
+      st.pairSlots[ds.slotIdx] = temp;
+    }
+    st.workHTML = '';
+    SFX.snap();
+    draw();
+  } else {
+    if (!zone) {
+      if (ds.from === 'stackSlot') {
+        st.slots[ds.slotIdx] = null;
+        st.traceText = '';
+        SFX.tap();
+        draw();
+      }
+      return;
+    }
+    const targetSlot = +zone.dataset.drop;
+    if (ds.from === 'tray') {
+      if (st.slots.includes(ds.cardIdx)) return;
+      st.slots[targetSlot] = ds.cardIdx;
+    } else if (ds.from === 'stackSlot' && ds.slotIdx !== targetSlot) {
+      const temp = st.slots[targetSlot];
+      st.slots[targetSlot] = ds.cardIdx;
+      st.slots[ds.slotIdx] = temp;
+    }
+    st.traceText = '';
+    SFX.snap();
+    draw();
+  }
+}
+
+/* ---- Render ---- */
+function makeCardEl(cardIdx, extraClass = '') {
+  const [name, coeffs] = lv.c[cardIdx];
+  const div = document.createElement('div');
+  div.className = `card ${CL[name]} ${extraClass}`;
+  div.innerHTML = `<span class="nm">${name}(x)</span><span class="rl">${P(coeffs)}</span><span class="grip">•••</span>`;
+  return div;
+}
+
+function draw() {
+  const tray = $('tray');
+  const ctl = $('ctl');
+  const tb = $('tin');
+  tray.innerHTML = '';
+  tb.innerHTML = '';
+
+  if (lv.m === 'p') {
+    const arena = document.createElement('div');
+    arena.className = 'pair-arena';
+
+    const slotA = document.createElement('div');
+    slotA.className = 'pair-slot';
+    slotA.dataset.drop = '0';
+    if (st.pairSlots[0] !== null) {
+      const cEl = makeCardEl(st.pairSlots[0], 'in-slot');
+      bindDraggable(cEl, { from: 'pairSlot', slotIdx: 0, cardIdx: st.pairSlots[0] });
+      slotA.appendChild(cEl);
+    } else {
+      slotA.innerHTML = `<div class="hint-txt"><b>SLOT A</b>Drag or tap<br>card 1</div>`;
+    }
+
+    const hub = document.createElement('div');
+    hub.className = 'op-hub';
+    hub.innerHTML = `
+      <div class="op-pills">
+        <button class="op-pill ${st.op === 'add' ? 'active' : ''}" data-op="add" aria-label="Add">+</button>
+        <button class="op-pill ${st.op === 'sub' ? 'active' : ''}" data-op="sub" aria-label="Subtract">−</button>
+        <button class="op-pill ${st.op === 'mul' ? 'active' : ''}" data-op="mul" aria-label="Multiply">×</button>
+      </div>
+      <button class="swap-mini" id="sw" title="Swap Slot A and Slot B">⇄ Swap</button>
+    `;
+
+    const slotB = document.createElement('div');
+    slotB.className = 'pair-slot';
+    slotB.dataset.drop = '1';
+    if (st.pairSlots[1] !== null) {
+      const cEl = makeCardEl(st.pairSlots[1], 'in-slot');
+      bindDraggable(cEl, { from: 'pairSlot', slotIdx: 1, cardIdx: st.pairSlots[1] });
+      slotB.appendChild(cEl);
+    } else {
+      slotB.innerHTML = `<div class="hint-txt"><b>SLOT B</b>Drag or tap<br>card 2</div>`;
+    }
+
+    arena.append(slotA, hub, slotB);
+    tb.appendChild(arena);
+
+    if (st.workHTML) {
+      const w = document.createElement('div');
+      w.className = 'work';
+      w.innerHTML = st.workHTML;
+      tb.appendChild(w);
+    }
+
+    hub.querySelectorAll('[data-op]').forEach(btn => {
+      btn.onclick = () => {
+        if (st.busy || st.done) return;
+        SFX.tap();
+        st.op = btn.dataset.op;
+        st.workHTML = '';
+        draw();
+      };
+    });
+
+    $('sw').onclick = () => {
+      if (st.busy || st.done) return;
+      SFX.snap();
+      [st.pairSlots[0], st.pairSlots[1]] = [st.pairSlots[1], st.pairSlots[0]];
+      st.workHTML = '';
+      draw();
+    };
+
+    lv.c.forEach((_, k) => {
+      const inUse = st.pairSlots.includes(k);
+      const cEl = makeCardEl(k, inUse ? 'used' : '');
+      if (!inUse) bindDraggable(cEl, { from: 'tray', cardIdx: k });
+      tray.appendChild(cEl);
+    });
+
+    const ready = st.pairSlots[0] !== null && st.pairSlots[1] !== null;
+    ctl.innerHTML = `
+      <button class="btn ghost" id="rst">↺ CLEAR</button>
+      <button class="btn" id="eval-btn" ${ready ? '' : 'disabled'}>▶ EVALUATE</button>
+    `;
+    $('rst').onclick = () => {
+      if (st.busy || st.done) return;
+      SFX.tap();
+      st.pairSlots = [null, null];
+      st.workHTML = '';
+      say(lv.i);
+      draw();
+    };
+    $('eval-btn').onclick = evaluatePair;
+
+  } else {
+    const topRow = document.createElement('div');
+    topRow.id = 'tokrow';
+    topRow.innerHTML = `<span>VALUE</span><span id="tokv">${fmt(lv.x)}</span>`;
+    tb.appendChild(topRow);
+
+    for (let k = st.slots.length - 1; k >= 0; k--) {
+      const cardIdx = st.slots[k];
+      const label = k === st.slots.length - 1 ? 'TOP<br>runs last' : (k === 0 ? 'BOTTOM<br>runs 1st' : 'MIDDLE');
+      const slotEl = document.createElement('div');
+      slotEl.className = 'stack-slot';
+      slotEl.dataset.drop = String(k);
+      slotEl.dataset.slotIndex = String(k);
+
+      const lbl = document.createElement('small');
+      lbl.innerHTML = label;
+      slotEl.appendChild(lbl);
+
+      if (cardIdx === null) {
+        const emp = document.createElement('span');
+        emp.className = 'empty';
+        emp.textContent = 'drag or tap card';
+        slotEl.appendChild(emp);
+      } else {
+        const [name, coeffs] = lv.c[cardIdx];
+        const mini = document.createElement('div');
+        mini.className = `mini ${CL[name]}`;
+        mini.innerHTML = `<b>${name}(x)</b><span>${P(coeffs)}</span>`;
+        bindDraggable(mini, { from: 'stackSlot', slotIdx: k, cardIdx });
+        slotEl.appendChild(mini);
+      }
+      tb.appendChild(slotEl);
+    }
+
+    const trace = document.createElement('div');
+    trace.className = 'trace-strip';
+    if (st.traceText) {
+      trace.textContent = st.traceText;
+    } else if (!st.slots.includes(null)) {
+      const compNames = [...st.slots].reverse().map(idx => lv.c[idx][0]).join(' ∘ ');
+      trace.textContent = `Ready: (${compNames})(${fmt(lv.x)})`;
+    } else {
+      trace.textContent = 'Stack bottom-to-top, then press RUN!';
+    }
+    tb.appendChild(trace);
+
+    lv.c.forEach((_, k) => {
+      const inUse = st.slots.includes(k);
+      const cEl = makeCardEl(k, inUse ? 'used' : '');
+      if (!inUse) bindDraggable(cEl, { from: 'tray', cardIdx: k });
+      tray.appendChild(cEl);
+    });
+
+    const ready = !st.slots.includes(null);
+    ctl.innerHTML = `
+      <button class="btn ghost" id="rst">↺ CLEAR</button>
+      <button class="btn" id="run" ${ready ? '' : 'disabled'}>▶ RUN STACK</button>
+    `;
+    $('rst').onclick = () => {
+      if (st.busy || st.done) return;
+      SFX.tap();
+      st.slots.fill(null);
+      st.traceText = '';
+      say(lv.i);
+      draw();
+    };
+    $('run').onclick = runStack;
+  }
+}
+
+/* ---- Pair evaluation ---- */
+const SYM = { add: '+', sub: '−', mul: '·' };
+function evaluatePair() {
+  if (st.busy || st.done || st.pairSlots[0] === null || st.pairSlots[1] === null) return;
+  SFX.snap();
+  const A = lv.c[st.pairSlots[0]];
+  const B = lv.c[st.pairSlots[1]];
+  const o = st.op;
+  const r = (o === 'add' ? add : o === 'sub' ? sub : mul)(A[1], B[1]);
+  const v = ev(r, lv.x);
+  const e1 = o === 'mul' ? `(${P(A[1])})(${P(B[1])})` : `(${P(A[1])}) ${SYM[o]} (${P(B[1])})`;
+
+  st.workHTML = `<b>(${A[0]} ${SYM[o]} ${B[0]})(x)</b> = ${e1}<br>= <b>${P(r)}</b> → At x=${fmt(lv.x)}: <span class="big">${fmt(v)}</span>`;
+  draw();
+
+  const ok = v === lv.t;
+  const hint = v < lv.t ? `Got ${fmt(v)} (too low for ${fmt(lv.t)}).` : `Got ${fmt(v)} (too high for ${fmt(lv.t)}).`;
+  handleOutcome(ok, `${hint} Try a different operation or swap!`, `(${A[0]} ${SYM[o]} ${B[0]})(${fmt(lv.x)}) = ${fmt(v)}!`);
+}
+
+/* ---- Stack run ---- */
+async function runStack() {
+  if (st.busy || st.done || st.slots.includes(null)) return;
+  st.busy = true;
+  $('run').disabled = true;
+
+  let v = lv.x;
+  const steps = [`x=${fmt(v)}`];
+  st.traceText = steps.join(' → ');
+  draw();
+
+  say('Running from BOTTOM card to TOP card...');
+  await sleep(360);
+
+  for (let k = 0; k < st.slots.length; k++) {
+    const slotEl = document.querySelector(`.stack-slot[data-slot-index="${k}"]`);
+    if (slotEl) slotEl.classList.add('run');
+    await sleep(460);
+
+    const [fnName, coeffs] = lv.c[st.slots[k]];
+    const prev = v;
+    v = ev(coeffs, prev);
+
+    const tokEl = $('tokv');
+    if (tokEl) {
+      tokEl.textContent = fmt(v);
+      tokEl.classList.remove('bump');
+      void tokEl.offsetWidth;
+      tokEl.classList.add('bump');
+    }
+
+    steps.push(`${fnName}(${fmt(prev)})=${fmt(v)}`);
+    st.traceText = steps.join(' → ');
+    const strip = document.querySelector('.trace-strip');
+    if (strip) strip.textContent = st.traceText;
+
+    SFX.step();
+    await sleep(600);
+    if (slotEl) slotEl.classList.remove('run');
+  }
+
+  const names = [...st.slots].reverse().map(s => lv.c[s][0]).join(' ∘ ');
+  st.busy = false;
+  handleOutcome(
+    v === lv.t,
+    `(${names})(${fmt(lv.x)}) = ${fmt(v)}, target is ${fmt(lv.t)}. Order matters!`,
+    `(${names})(${fmt(lv.x)}) = ${fmt(v)}!`
+  );
+}
+
+/* ---- Outcome ---- */
+function handleOutcome(ok, badMsg, goodMsg) {
+  st.tries++;
+  if (ok) {
+    st.done = true;
+    SFX.ok();
+    say('🎯 ' + goodMsg, 'good');
+    burst();
+    setTimeout(showWin, 1250);
+  } else {
+    st.fails++;
+    renderMeter();
+    SFX.bad();
+
+    const app = $('app');
+    app.classList.remove('shake');
+    void app.offsetWidth;
+    app.classList.add('shake');
+
+    if (st.fails >= MAX_STRIKES) {
+      st.done = true;
+      say('🤮 Focus meter empty! Solve it step by step before running.', 'bad');
+      setTimeout(showOverload, 1100);
+    } else {
+      say(`${badMsg} (${MAX_STRIKES - st.fails} tries left)`, 'bad');
+      if (lv.m === 's') draw();
+    }
+  }
+}
+
+function burst() {
+  const cols = ['#ffd23f', '#2ee6c5', '#ff5c8a', '#fff'];
+  for (let i = 0; i < 28; i++) {
+    const d = document.createElement('div');
+    d.className = 'conf';
+    d.style.background = cols[i % 4];
+    d.style.setProperty('--dx', (Math.random() * 320 - 160) + 'px');
+    d.style.setProperty('--dy', (Math.random() * -220 - 20) + 'px');
+    $('app').appendChild(d);
+    setTimeout(() => d.remove(), 1250);
+  }
+}
+
+function showWin() {
+  const s = st.fails === 0 ? 3 : st.fails === 1 ? 2 : 1;
+  stars[li] = Math.max(stars[li] || 0, s);
+  save();
+
+  const rs = $('rs');
+  rs.classList.remove('fail');
+  scr('rs');
+  rs.classList.add('on');
+  rs.innerHTML = `
+    <div class="rs-card">
+      <h2>COMPLETED</h2>
+      <div class="stars">${[1, 2, 3].map(k => `<span class="st${k <= s ? ' on' : ''}" style="animation-delay:${0.15 + k * 0.3}s">★</span>`).join('')}</div>
+      <p>${st.fails === 0 ? 'First try! Zero mistakes.' : `${st.tries} tries · ${st.fails} ${st.fails === 1 ? 'mistake' : 'mistakes'}`}</p>
+      <div class="row3">
+        <button class="btn ghost" id="r1">↻ Retry</button>
+        <button class="btn ghost" id="r2">☰ Menu</button>
+        <button class="btn" id="r3">${LV[li + 1] ? 'Next ▶' : 'Finish ★'}</button>
+      </div>
+    </div>
+  `;
+  burst();
+  $('r1').onclick = () => { rs.classList.remove('on'); SFX.tap(); start(li); };
+  $('r2').onclick = () => { rs.classList.remove('on'); SFX.tap(); levels(); };
+  $('r3').onclick = () => { rs.classList.remove('on'); SFX.tap(); LV[li + 1] ? start(li + 1) : levels(); };
+}
+
+function showOverload() {
+  const rs = $('rs');
+  rs.classList.add('fail');
+  scr('rs');
+  rs.classList.add('on');
+  rs.innerHTML = `
+    <div class="rs-card">
+      <h2>TRY AGAIN</h2>
+      <div style="font-size:3.5rem">🤮</div>
+      <p>No random guessing! Work out the expression first, then press the button.</p>
+      <div class="row3">
+        <button class="btn ghost" id="f1">☰ Menu</button>
+        <button class="btn" id="f2">↻ Retry</button>
+      </div>
+    </div>
+  `;
+  $('f1').onclick = () => { rs.classList.remove('on'); SFX.tap(); levels(); };
+  $('f2').onclick = () => { rs.classList.remove('on'); SFX.tap(); start(li); };
+}
+
+levels();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Math Arcade</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/hub.css">
+</head>
+<body>
+<div id="app">
+  <section id="home" class="screen on">
+    <div class="logo"><small>MATH GAMES</small><h1>MATH<br>ARCADE</h1><div class="ribbon">Learn · Play · Win</div></div>
+    <div class="menu"><button class="btn big" id="bPlay">▶ PLAY</button><button class="btn ghost" id="bSet">⚙ SETTINGS</button></div>
+    <p class="credits">Made by Jesh Santeo Sabalboro, Mark Nelson Ofracio</p>
+  </section>
+
+  <section id="games" class="screen">
+    <button class="back" id="gBack">◀</button>
+    <h2 class="disp title">GAMES</h2>
+    <div id="glist"></div>
+  </section>
+
+  <section id="settings" class="screen">
+    <button class="back" id="sBack">◀</button>
+    <h2 class="disp title">SETTINGS</h2>
+    <div class="setbox">
+      <label>🔊 Sounds <b id="sfxv"></b><input type="range" id="sfx" min="0" max="100"></label>
+      <label>🎵 Music <b id="musv"></b><input type="range" id="mus" min="0" max="100"></label>
+    </div>
+  </section>
+
+  <section id="ext" class="screen">
+    <div id="xbar"><button id="xBack">◀ Back to games</button></div>
+    <iframe id="xf" title="game"></iframe>
+  </section>
+
+  <section id="levels" class="screen">
+    <button class="back" id="bBack">◀</button>
+    <h2 class="disp title">LEVELS</h2>
+    <div id="lprog"></div>
+    <div id="grid"></div>
+  </section>
+
+  <section id="game" class="screen">
+    <div id="hud">
+      <button class="chip" id="bExit">✕</button>
+      <span class="chip" id="hLevel"></span>
+      <span class="chip">⭐ <b id="hScore">0</b></span>
+      <span class="chip" id="hStreak">🔥 0</span>
+      <span class="chip">🚧 <b id="hJams">0</b></span>
+    </div>
+    <div id="flowwrap"><span>Flow</span><div id="flow"><div id="flowbar"></div></div><span id="pface">😊</span><div id="pat"><div id="patbar"></div></div></div>
+    <div id="scene" data-t="day">
+      <div id="light"><i></i><i></i><i></i></div>
+      <div class="tools"><button class="tgs">🔊</button><button class="tgm">🎵</button></div>
+      <div id="fx"></div>
+      <div id="car"><div id="vbox"><div id="xtag"></div><img id="vimg" alt=""></div></div>
+      <div id="flash"></div>
+    </div>
+    <div id="panel"><div id="sign"></div><p id="msg"></p><div id="choices"></div></div>
+  </section>
+
+  <section id="end" class="screen"></section>
+
+  <div id="pop"><div class="pbox" id="pbox"></div></div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/hub.js"></script>
+</body>
+</html>

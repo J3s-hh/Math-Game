@@ -1,0 +1,40 @@
+#games,#settings{background:linear-gradient(#0a0e2a55,#0a0e2a99),var(--bg) center bottom/auto 125% no-repeat,#8f8a88;padding:calc(16px + env(safe-area-inset-top)) 16px 16px;align-items:center}
+#ext{background:#1e1b4b}
+#xbar{padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0e2a}
+#xbar button{font:inherit;font-weight:600;color:#fff;background:rgba(255,255,255,.2);border:0;border-radius:12px;padding:6px 14px}
+#xf{flex:1;width:100%;border:0}
+.credits{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));margin:0;text-align:center;font-size:.72rem;opacity:.85;text-shadow:0 1px 3px #000}
+#glist{display:flex;flex-direction:column;gap:14px;width:100%;margin-top:18px;overflow:auto}
+.gcard{display:flex;align-items:center;gap:14px;text-align:left;font:inherit;color:#fff;padding:14px;border-radius:22px;background:rgba(10,14,50,.6);backdrop-filter:blur(8px);border:2px solid #fff4;box-shadow:0 6px 0 #0004}
+.gcard:active{transform:translateY(4px)}
+.gic{font-size:2.6rem;width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:18px;background:rgba(255,255,255,.18);flex-shrink:0}
+.gcard b{display:block;font-family:'Lilita One';font-weight:400;font-size:1.4rem;color:var(--sun)}
+.gcard small{opacity:.85}
+#pop{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#000a;padding:20px}
+#pop.on{display:flex}
+.pbox{width:100%;background:rgba(14,18,60,.95);border:2px solid #fff5;border-radius:26px;padding:20px;text-align:center;display:flex;flex-direction:column;gap:12px}
+.pbox .gic{margin:0 auto}
+.pbox h3{margin:0;font-family:'Lilita One';font-weight:400;font-size:1.9rem;color:var(--sun)}
+.pbox p{margin:0;line-height:1.4}
+.pbox .btn:disabled{opacity:.45}
+.setbox{width:100%;margin-top:26px;display:flex;flex-direction:column;gap:22px;background:rgba(10,14,50,.6);backdrop-filter:blur(8px);border-radius:22px;padding:20px}
+.setbox label{display:flex;flex-direction:column;gap:10px;font-size:1.2rem;font-weight:600}
+.setbox b{color:var(--sun);float:right}
+.setbox input{width:100%;accent-color:var(--sun);height:28px}
+#pat{flex:1;height:9px;background:#0006;border-radius:9px;overflow:hidden}
+#patbar{height:100%;width:100%;background:hsl(120 80% 50%);transition:width .25s linear,background .3s}
+#pface{font-size:1rem}
+/* ===== Function City levels: glass box + solid locked tiles (same look as Cards) ===== */
+#levels{justify-content:flex-start}
+#lprog{margin:4px 0 16px}
+#grid{
+  grid-template-columns:repeat(5,1fr);gap:10px;
+  background:rgba(10,14,50,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-radius:22px;padding:14px;
+}
+#grid .tile{border-radius:18px;padding:2px}
+#grid .num{font-size:2rem}
+#grid .tile.lock{background:rgba(40,46,92,.85);box-shadow:0 6px 0 #0004}
+#grid .tile.lock .num{font-size:1.4rem;opacity:.9}
+#grid .mini i{font-size:.8rem}
+#grid .tile.lock .mini i{color:rgba(255,255,255,.3)}
